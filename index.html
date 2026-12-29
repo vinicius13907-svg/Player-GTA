@@ -135,9 +135,9 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const sortName=s=>s.name.replace(/^The /,'');
 const defaultOrder=[...DATA.stations].sort((a,b)=>sortName(a).localeCompare(sortName(b))).map(s=>s.id);
 let order=LS.get('order2',defaultOrder),disabled=LS.get('disabled',[]),userTracks=LS.get('userTracks',{}),custom=LS.get('custom',[]);
-let prefs=Object.assign({normalize:'leve',quality:'automatica',fade:true,fadeSec:5,onOpen:'seTocava',brightness:'automatico',skipBroken:true,eqPoints:null},LS.get('prefs2',{}));
+let prefs=Object.assign({normalize:'leve',quality:'automatica',fade:false,fadeSec:5,onOpen:'seTocava',brightness:'automatico',skipBroken:true,eqPoints:null},LS.get('prefs3',{}));
 DATA.stations.push(...custom);custom.forEach(s=>{if(!order.includes(s.id))order.push(s.id)});
-const save=()=>LS.set('prefs2',prefs);
+const save=()=>LS.set('prefs3',prefs);
 const station=id=>DATA.stations.find(s=>s.id===id);
 const tracks=id=>[...(station(id)?.tracks||[]),...(userTracks[id]||[])];
 const visible=()=>order.filter(id=>station(id)&&!disabled.includes(id));
@@ -194,7 +194,7 @@ function play(start,auto){
  if(!t||!ready)return;
  started=true;fadeIn=prefs.fade&&!!auto;
  player.unMute();
- player.setVolume(fadeIn?0:100);
+ player.setVolume(fadeIn?0:100);if(!prefs.fade)player.setVolume(100);
  player.loadVideoById({videoId:t.youtubeId,startSeconds:start||0});
  clearTimeout(play.h);play.h=setTimeout(()=>{if(!playing)toast('Toque no vídeo para liberar o som (estado '+player.getPlayerState()+')')},5000);
 }
@@ -224,7 +224,7 @@ setInterval(()=>{
   if(fadeIn){v=Math.min(100,t/sec*100);if(t>=sec)fadeIn=false}
   if(d-t<sec)v=Math.max(0,(d-t)/sec*100);
  }
- player.setVolume(v);
+ if(prefs.fade)player.setVolume(v);
  LS.set('last',{id:cur,idx,t:Math.floor(t),playing:true});
 },300);
 
