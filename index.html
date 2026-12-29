@@ -48,7 +48,8 @@ body.night #bg{filter:blur(3px) brightness(.55)}
 #note{position:absolute;left:4%;bottom:4%;font-size:calc(var(--u)*2.2);font-weight:700;letter-spacing:.1em}
 #toast{position:fixed;z-index:30;left:50%;top:4%;translate:-50% -200%;background:#fff;color:#191b33;font-weight:700;font-size:calc(var(--u)*3.2);padding:calc(var(--u)*2) calc(var(--u)*3);white-space:nowrap;transition:translate .3s;text-transform:uppercase;visibility:hidden}
 #toast.show{translate:-50% 0;visibility:visible}
-#yt{position:fixed;width:2px;height:2px;opacity:0;bottom:0;right:0;pointer-events:none}
+#yt{position:fixed;left:12px;bottom:12px;width:200px;height:200px;z-index:5;border:0}
+@media (max-height:520px) and (orientation:landscape){#side,#note{display:none}}
 
 #settings{position:fixed;inset:0;z-index:10;display:none;background:rgba(22,24,52,.94)}
 #settings.open{display:flex}
@@ -86,7 +87,9 @@ option{color:#000}
  #side{display:none}.brand{top:5%}.loc{top:2%}
  #carousel{top:20%}#mini{top:46%}#now{left:5%;right:5%;top:50%}#controls{top:68%}
  .right{right:auto;left:50%;translate:-50% 0;top:82%;text-align:center}
- #note{left:50%;translate:-50% 0;bottom:2%;white-space:nowrap}
+ #note{display:none}
+ .brand{top:4%}#carousel{top:13%;height:18%}#mini{top:32%}#now{top:36%}#controls{top:50%}.right{top:61%}
+ #yt{left:calc(50% - 100px)}
  #sMenu{flex-basis:32%}
 }
 </style>
@@ -186,12 +189,14 @@ function update(){
  $('#playBtn').innerHTML=playing?PAUSE:PLAY;
  mark();
 }
-function play(start){
+function play(start,auto){
  const t=tracks(cur)[idx];update();
  if(!t||!ready)return;
- started=true;fadeIn=prefs.fade&&!start;
+ started=true;fadeIn=prefs.fade&&!!auto;
+ player.unMute();
  player.setVolume(fadeIn?0:100);
  player.loadVideoById({videoId:t.youtubeId,startSeconds:start||0});
+ clearTimeout(play.h);play.h=setTimeout(()=>{if(!playing)toast('Toque no vídeo para liberar o som (estado '+player.getPlayerState()+')')},5000);
 }
 function tune(id){
  if(id===cur){center();if(!started)toggle();return}
@@ -202,7 +207,7 @@ function toggle(){
  if(!started){play(resumeAt);return}
  playing?player.pauseVideo():player.playVideo();
 }
-function step(d){const n=tracks(cur).length;if(!n)return;idx=(idx+d+n)%n;resumeAt=0;play()}
+function step(d,auto){const n=tracks(cur).length;if(!n)return;idx=(idx+d+n)%n;resumeAt=0;play(0,auto)}
 $('#playBtn').onclick=toggle;
 $('#nextBtn').onclick=()=>step(1);
 $('#prevBtn').onclick=()=>step(-1);
@@ -224,12 +229,12 @@ setInterval(()=>{
 },300);
 
 window.onYouTubeIframeAPIReady=()=>{
- player=new YT.Player('yt',{height:'2',width:'2',playerVars:{playsinline:1,rel:0},events:{
+ player=new YT.Player('yt',{height:'200',width:'200',playerVars:{playsinline:1,rel:0},events:{
   onReady:()=>{ready=true;if(prefs.onOpen==='sempre'||(prefs.onOpen==='seTocava'&&last.playing))play(resumeAt)},
   onStateChange:e=>{
    if(e.data===YT.PlayerState.PLAYING){playing=true;errors=0}
    if(e.data===YT.PlayerState.PAUSED){playing=false;LS.set('last',{id:cur,idx,t:Math.floor(player.getCurrentTime()),playing:false})}
-   if(e.data===YT.PlayerState.ENDED){playing=false;step(1)}
+   if(e.data===YT.PlayerState.ENDED){playing=false;step(1,true)}
    update();
   },
   onError:e=>{playing=false;update();const why=!location.protocol.startsWith('http')?'Abra o app por um link https, não pelo arquivo':({100:'Vídeo removido ou privado',101:'O dono bloqueou este vídeo fora do YouTube',150:'O dono bloqueou este vídeo fora do YouTube',153:'O YouTube não reconheceu o site'}[e.data]||'Esta música não pôde tocar');toast(why+' (erro '+e.data+')');if(prefs.skipBroken&&++errors<tracks(cur).length)setTimeout(()=>step(1),600);}
