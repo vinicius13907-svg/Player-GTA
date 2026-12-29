@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#14162b">
+<title>RADIO — The Sound of Leonida</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+/* --u = 1% da altura de uma tela 16:9 (ou menor, se a tela for estreita) */
+:root{--u:min(1vh,.5625vw)}
+button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer;text-transform:uppercase}
+#bg{position:fixed;inset:-12px;background:#3b3f66 url('capas/fundo-leonida.jpg') center/cover;filter:blur(3px)}
+#bg::after{content:'';position:absolute;inset:0;background:rgba(15,14,45,.22)}
+body.night #bg{filter:blur(3px) brightness(.55)}
+#home{position:fixed;inset:0;text-shadow:0 2px 8px rgba(0,0,0,.55)}
+.brand{position:absolute;left:4%;top:7%;display:flex;align-items:center;gap:calc(var(--u)*2.5)}
+.badge{width:calc(var(--u)*11);height:calc(var(--u)*9);display:grid;place-items:center;font-size:calc(var(--u)*6.5);font-weight:800;font-style:italic;background:linear-gradient(160deg,#7b2ff7,#ff2e88 55%,#ff9a3c);clip-path:polygon(0 0,100% 0,62% 100%,38% 100%)}
+.brand h1{font-size:calc(var(--u)*7.5);font-weight:800;line-height:.95}
+.brand small{display:block;font-size:calc(var(--u)*2.2);letter-spacing:.18em;font-weight:600}
+.loc{position:absolute;right:4%;top:6%;font-size:calc(var(--u)*2.4);letter-spacing:.14em;font-weight:700}
+#side{position:absolute;left:4%;top:44%;font-size:calc(var(--u)*2.8);font-weight:700;line-height:1.25;padding-right:calc(var(--u)*5);border-right:3px solid #fff}
+#side b{display:block;font-size:calc(var(--u)*4)}
+#carousel{position:absolute;left:0;right:0;top:19%;height:25%;display:flex;align-items:center;gap:calc(var(--u)*3);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0 calc(50% - var(--u)*8)}
+#carousel::-webkit-scrollbar{display:none}
+.card{flex:0 0 auto;width:calc(var(--u)*16);height:calc(var(--u)*16);scroll-snap-align:center;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.45);transition:transform .25s}
+.card img,.ph{width:100%;height:100%;object-fit:cover;display:grid;place-items:center}
+.ph{font-size:calc(var(--u)*2.4);overflow:hidden;font-weight:800;line-height:1;text-align:center;padding:4px}
+.card.sel{transform:scale(1.2);outline:2px solid #fff}
+#mini{position:absolute;left:50%;top:45.5%;translate:-50% 0;width:calc(var(--u)*14);height:14px;padding:6px 0;cursor:pointer}
+#mini div{height:2px;background:rgba(255,255,255,.5)}
+#mini i{position:absolute;top:3px;left:0;width:8px;height:8px;background:#fff}
+#now{position:absolute;left:18%;right:18%;top:51%;text-align:center;text-transform:uppercase}
+#now div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stationName{font-size:calc(var(--u)*7.5);font-weight:800;line-height:1.05}
+#trackTitle{font-size:calc(var(--u)*3.4);font-weight:700}
+#trackArtist{font-size:calc(var(--u)*2.8);font-weight:600;opacity:.85}
+#controls{position:absolute;left:0;right:0;top:72%;display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*7)}
+#controls svg{fill:currentColor;width:calc(var(--u)*6);height:calc(var(--u)*6);display:block;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5))}
+#controls button{padding:calc(var(--u)*2)}
+#controls #playBtn{width:calc(var(--u)*13);height:calc(var(--u)*13);background:#fff;color:#191b33;display:grid;place-items:center}
+#playBtn svg{filter:none!important}
+.right{position:absolute;right:4%;top:66%;text-align:right;font-size:calc(var(--u)*1.9);letter-spacing:.1em;font-weight:700}
+#settingsBtn{display:flex;justify-content:space-between;align-items:center;width:calc(var(--u)*25);background:#fff;color:#191b33;font-size:calc(var(--u)*3.2);font-weight:700;padding:calc(var(--u)*1.8) calc(var(--u)*2.5);margin-bottom:6px;text-shadow:none}
+#note{position:absolute;left:4%;bottom:4%;font-size:calc(var(--u)*2.2);font-weight:700;letter-spacing:.1em}
+#toast{position:fixed;z-index:30;left:50%;top:4%;translate:-50% -200%;background:#fff;color:#191b33;font-weight:700;font-size:calc(var(--u)*3.2);padding:calc(var(--u)*2) calc(var(--u)*3);white-space:nowrap;transition:translate .3s;text-transform:uppercase;visibility:hidden}
+#toast.show{translate:-50% 0;visibility:visible}
+#yt{position:fixed;width:2px;height:2px;opacity:0;bottom:0;right:0;pointer-events:none}
+
+#settings{position:fixed;inset:0;z-index:10;display:none;background:rgba(22,24,52,.94)}
+#settings.open{display:flex}
+#sMenu{flex:0 0 27%;padding:4% 0 2% 4%;display:flex;flex-direction:column;overflow-y:auto}
+#sMenu button{text-align:left;font-weight:700;font-size:calc(var(--u)*3.6);padding:calc(var(--u)*2.1) 0;opacity:.8;flex:0 0 auto}
+#sMenu button.on{opacity:1;font-size:calc(var(--u)*4.2);font-weight:800}
+#sMenu #backBtn{opacity:1}
+#sMenu h2{font-size:calc(var(--u)*7.5);font-weight:800;margin:calc(var(--u)*2) 0}
+#sPanel{flex:1;min-width:0;overflow-y:auto;padding:3% 4% 6% 1%;font-size:calc(var(--u)*3)}
+h3{font-size:calc(var(--u)*4.6);font-weight:800;text-transform:uppercase;margin-top:calc(var(--u)*3)}
+h3:first-child{margin-top:0}
+.sub{color:#c5c6dd;font-weight:500;margin-bottom:calc(var(--u)*1.5)}
+.row{display:flex;align-items:center;gap:calc(var(--u)*2.5);background:rgba(255,255,255,.07);padding:calc(var(--u)*1.6) calc(var(--u)*2);margin-bottom:4px}
+.row img,.row .ph{width:calc(var(--u)*10);height:calc(var(--u)*10);flex:0 0 auto;font-size:calc(var(--u)*1.8)}
+.grow{flex:1;min-width:0}
+.t{font-weight:800;text-transform:uppercase;font-size:calc(var(--u)*3.4)}
+.d{color:#c5c6dd;font-weight:500}
+.row.off{opacity:.4;pointer-events:none}
+.arrow{font-size:calc(var(--u)*4.5);padding:0 calc(var(--u)*1.5)}
+.switch{width:46px;height:26px;position:relative;flex:0 0 auto}
+.switch::before{content:'';position:absolute;left:0;right:0;top:12px;height:2px;background:#9a9bb8}
+.switch::after{content:'';position:absolute;top:6px;left:0;width:14px;height:14px;border:2px solid #c5c6dd;background:#2a2c50;transition:left .2s}
+.switch.on::after{left:32px;background:#fff;border-color:#fff}
+.btn{background:rgba(255,255,255,.13);font-weight:700;font-size:calc(var(--u)*3);padding:calc(var(--u)*2) calc(var(--u)*3)}
+.btn.on,.btn.white{background:#fff;color:#191b33}
+.group{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:calc(var(--u)*2)}
+.group.full .btn:first-child{flex:1 0 100%;text-align:left}
+input[type=range]{accent-color:#fff;width:35%}
+.field{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.field input,.field select,#searchInput{flex:1;min-width:140px;background:rgba(255,255,255,.1);border:0;color:#fff;padding:12px;font:600 16px 'Barlow Condensed','Arial Narrow',sans-serif;user-select:text}
+option{color:#000}
+#graph{width:100%;height:calc(var(--u)*30);background:rgba(255,255,255,.07);margin-bottom:8px;display:block}
+@media (orientation:portrait){
+ :root{--u:1.35vw}
+ #side{display:none}.brand{top:5%}.loc{top:2%}
+ #carousel{top:20%}#mini{top:46%}#now{left:5%;right:5%;top:50%}#controls{top:68%}
+ .right{right:auto;left:50%;translate:-50% 0;top:82%;text-align:center}
+ #note{left:50%;translate:-50% 0;bottom:2%;white-space:nowrap}
+ #sMenu{flex-basis:32%}
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="home">
+ <div class="brand"><div class="badge">VI</div><div><h1>RADIO</h1><small>THE SOUND OF LEONIDA</small></div></div>
+ <div class="loc">VICE CITY, LEONIDA</div>
+ <div id="side">VEHICLE<b>RADIO</b>ON DEMAND</div>
+ <div id="carousel"></div>
+ <div id="mini"><div></div><i></i></div>
+ <div id="now"><div id="stationName"></div><div id="trackTitle"></div><div id="trackArtist"></div></div>
+ <div id="controls">
+  <button id="prevBtn" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+  <button id="playBtn" aria-label="Tocar ou pausar"></button>
+  <button id="nextBtn" aria-label="Próxima"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5l11 7-11 7z"/></svg></button>
+ </div>
+ <div class="right"><button id="settingsBtn"><span>Settings</span><span>⚙</span></button>FAN-MADE RADIO PLAYER</div>
+ <div id="note">GTA VI RADIO</div>
+</div>
+<div id="settings">
+ <nav id="sMenu">
+  <button id="backBtn">← Voltar</button><h2>SETTINGS</h2>
+  <button data-p="estacoes" class="on">Estações</button><button data-p="biblioteca">Biblioteca</button><button data-p="ytmusic">YouTube Music</button>
+  <button data-p="som">Som</button><button data-p="eq">Equalizador</button><button data-p="geral">Geral</button>
+ </nav>
+ <main id="sPanel"></main>
+</div>
+<div id="toast"></div>
+<div id="yt"></div>
+<script>
+const DATA = {"stations": [{"id": "flash-fm", "name": "Flash FM", "genre": "Pop/rock anos 80 de Vice City", "tracks": [{"title": "Hot Together", "artist": "The Pointer Sisters", "youtubeId": "H3Aay-47ZT0", "confirmed": true}, {"title": "Everybody Have Fun Tonight", "artist": "Wang Chung", "youtubeId": "BoXu6QmxpJE", "confirmed": true}, {"title": "Break My Stride", "artist": "Matthew Wilder", "youtubeId": "b2jaoeoStSA", "confirmed": true}, {"title": "Head Over Heels", "artist": "Tears For Fears", "youtubeId": "CsHiG-43Fzg", "confirmed": true}, {"title": "Just Like Heaven", "artist": "The Cure", "youtubeId": "n3nPiBai66M", "confirmed": true}, {"title": "People Are People", "artist": "Depeche Mode", "youtubeId": "MzGnX-MbYE4", "confirmed": true}, {"title": "Dr. Beat", "artist": "Miami Sound Machine", "youtubeId": "bEWn0orWkMs", "confirmed": true}, {"title": "All Night Long", "artist": "Lionel Richie", "youtubeId": "nqAvFx3NxUM", "confirmed": true}, {"title": "Dancing On The Ceiling", "artist": "Lionel Richie", "youtubeId": "ovo6zwv6DX4", "confirmed": true}, {"title": "Neutron Dance", "artist": "The Pointer Sisters", "youtubeId": "i-jdhorGtQI", "confirmed": true}, {"title": "Valerie", "artist": "Steve Winwood", "youtubeId": "cbKNICg-REA", "confirmed": true}, {"title": "If You Leave", "artist": "Orchestral Manoeuvres in the Dark", "youtubeId": "EPmTGFg06zA", "confirmed": true}]}, {"id": "emotion-98-3", "name": "Emotion 98.3", "genre": "Baladas românticas / soft rock anos 80", "tracks": [{"title": "All Out Of Love", "artist": "Air Supply", "youtubeId": "JWdZEumNRmI", "confirmed": true}, {"title": "Drive", "artist": "The Cars", "youtubeId": "xuZA6qiJVfU", "confirmed": true}, {"title": "The Flame", "artist": "Cheap Trick", "youtubeId": "2u6uXuT9pm4", "confirmed": true}, {"title": "Alone", "artist": "Heart", "youtubeId": "1Cw1ng75KP0", "confirmed": true}, {"title": "Against All Odds", "artist": "Phil Collins", "youtubeId": "DWYr4as49iY", "confirmed": true}, {"title": "In the Air Tonight", "artist": "Phil Collins", "youtubeId": "YkADj0TPrJA", "confirmed": true}, {"title": "Listen to Your Heart", "artist": "Roxette", "youtubeId": "yCC_b5WHLX0", "confirmed": true}, {"title": "Father Figure", "artist": "George Michael", "youtubeId": "m_9hfHvQSNo", "confirmed": true}, {"title": "Hard to Say I'm Sorry", "artist": "Chicago", "youtubeId": "1A0MPWseJIE", "confirmed": true}, {"title": "Love Bites", "artist": "Def Leppard", "youtubeId": "W4XiSFyYRE8", "confirmed": true}, {"title": "Angel of the Morning", "artist": "Juice Newton", "youtubeId": "HTzGMEfbnAw", "confirmed": true}, {"title": "How Long", "artist": "Ace", "youtubeId": "gBMnGYCTBxE", "confirmed": true}]}, {"id": "dirty-south-classics", "name": "Dirty South Classics", "genre": "Hip-hop sulista clássico (Miami/Atlanta)", "tracks": [{"title": "Pop Bottles", "artist": "Birdman feat. Lil Wayne", "youtubeId": "_K6MoWuAXjQ", "confirmed": true}, {"title": "Skrilla", "artist": "Kodak Black", "youtubeId": "SmwmZfMooSo", "confirmed": true}, {"title": "Hustlin'", "artist": "Rick Ross", "youtubeId": "JU9TouRnO84", "confirmed": true}, {"title": "A Milli", "artist": "Lil Wayne", "youtubeId": "1Vf4mMCpNY0", "confirmed": true}, {"title": "Lemonade", "artist": "Gucci Mane", "youtubeId": "H6Q4s_ZdvAQ", "confirmed": true}, {"title": "Big Pimpin'", "artist": "Jay-Z feat. UGK", "youtubeId": "Cgoqrgc_0cM", "confirmed": true}, {"title": "Bling Bling", "artist": "B.G. feat. Hot Boys & Big Tymers", "youtubeId": "2FnRnKHS5ds", "confirmed": true}, {"title": "Knuck If You Buck", "artist": "Crime Mob", "youtubeId": "9saEpqhBP5M", "confirmed": true}, {"title": "Damn It Feels Good To Be A Gangsta", "artist": "Geto Boys", "youtubeId": "6IJCFc_qkHw", "confirmed": true}, {"title": "It's Goin' Down", "artist": "Yung Joc", "youtubeId": "rFz59Jmgewk", "confirmed": true}, {"title": "Rubber Band Man", "artist": "T.I.", "youtubeId": "xjDT3rMSQLQ", "confirmed": true}, {"title": "Back Then", "artist": "Mike Jones", "youtubeId": "m1ERvlxgCD8", "confirmed": true}]}, {"id": "gloriana-blues-radio", "name": "Gloriana Blues Radio", "genre": "Blues / southern blues", "tracks": [{"title": "Boogie Chillen'", "artist": "John Lee Hooker", "youtubeId": "G4pp02_GN9A", "confirmed": true}, {"title": "Smokestack Lightnin'", "artist": "Howlin' Wolf", "youtubeId": "VMUt8KdDtTY", "confirmed": true}, {"title": "Got My Mojo Working", "artist": "Muddy Waters", "youtubeId": "ThD9xswxxtk", "confirmed": true}, {"title": "I'm a Man", "artist": "Bo Diddley", "youtubeId": "_4gTFwxXS4U", "confirmed": true}, {"title": "Chains and Things", "artist": "B.B. King", "youtubeId": "y2I0-hp0-aM", "confirmed": true}, {"title": "Dimples", "artist": "John Lee Hooker", "youtubeId": "JAQk4UWOoxU", "confirmed": true}, {"title": "Baby Scratch My Back", "artist": "Slim Harpo", "youtubeId": "tM_VSouYnbE", "confirmed": true}, {"title": "Bring It On Home", "artist": "Sonny Boy Williamson", "youtubeId": "nHpqQaf0EK8", "confirmed": true}, {"title": "Stone Crazy", "artist": "Buddy Guy", "youtubeId": "m_0WNprb8D8", "confirmed": true}, {"title": "Trouble in Mind", "artist": "Ella Fitzgerald", "youtubeId": "z3fhFAdLB0Q", "confirmed": true}, {"title": "One Scotch One Bourbon One Beer", "artist": "Champion Jack Dupree", "youtubeId": "XnPfmXayYNI", "confirmed": true}, {"title": "Didn't It Rain", "artist": "Sister Rosetta Tharpe", "youtubeId": "Y9a49oFalZE", "confirmed": true}]}, {"id": "kaleidoscope-fm", "name": "Kaleidoscope FM", "genre": "Psicodélico/indie/alternativo — covers ecléticos do mundo todo", "tracks": [{"title": "Geburt einer Nation", "artist": "Laibach", "youtubeId": "ZZAD7W3M4zc", "confirmed": true}, {"title": "Kumbia Dark", "artist": "Kumbia Queers", "youtubeId": "AbCVco9SwOs", "confirmed": true}, {"title": "Sinfonía Agridulce", "artist": "Mexican Institute of Sound", "youtubeId": "CiGlrGF49Ok", "confirmed": true}, {"title": "Nobel", "artist": "Touré Kunda", "youtubeId": "Dr8JR8EogT0", "confirmed": true}, {"title": "Danse ta vie", "artist": "Sylvie Vartan", "youtubeId": "OD7JPpojAqA", "confirmed": true}, {"title": "Al Zman Saib", "artist": "Fadoul", "youtubeId": "mOX8ckmW-tU", "confirmed": true}, {"title": "Tvoj Svijet", "artist": "Brazil", "youtubeId": "B4esaG_fD6I", "confirmed": true}, {"title": "Gloria", "artist": "Mona Carita", "youtubeId": "xtwJNlLHqfA", "confirmed": true}, {"title": "Lola", "artist": "Heinz Rudolf Kunze", "youtubeId": "a_w--BBsfKY", "confirmed": true}, {"title": "Hai Capito O No", "artist": "Ron", "youtubeId": "d0vaXdgxoB0", "confirmed": true}, {"title": "Ola Afta Pou Fovamai", "artist": "Alkistis Protopsalti", "youtubeId": "vW3Xx6vVWcQ", "confirmed": true}, {"title": "Say It Right", "artist": "Alim Qasimov Fargana Qasimova", "youtubeId": "ss_V3JD8LDg", "confirmed": true}]}, {"id": "radio-la-ola", "name": "Radio La Ola", "genre": "Latino/reggaeton/salsa moderna de Miami", "tracks": [{"title": "Pepas", "artist": "Farruko", "youtubeId": "y8trd3gjJt0", "confirmed": true}, {"title": "El Makinon", "artist": "Karol G & Mariah Angeliq", "youtubeId": "2jYEz66J_J4", "confirmed": true}, {"title": "EoO", "artist": "Bad Bunny", "youtubeId": "myDIeOjqQos", "confirmed": true}, {"title": "Otra Noche en Miami", "artist": "Bad Bunny", "youtubeId": "hoQmSA6MRAk", "confirmed": true}, {"title": "Mojabi Ghost", "artist": "Tainy & Bad Bunny", "youtubeId": "O1wUdB7MQbI", "confirmed": true}, {"title": "Candy", "artist": "Rosalía", "youtubeId": "MkR7NC-HNCA", "confirmed": true}, {"title": "Girl", "artist": "Myke Towers", "youtubeId": "5VOP0A491sg", "confirmed": true}, {"title": "Amanece", "artist": "Anuel AA", "youtubeId": "xp6706wVdCI", "confirmed": true}, {"title": "Intocable", "artist": "Don Omar", "youtubeId": "To-Ho9VZAmY", "confirmed": true}, {"title": "La Mama de la Mama", "artist": "El Alfa, CJ & El Cherry Scom", "youtubeId": "s5yRZOQ3EWI", "confirmed": true}, {"title": "Nuestra Cancion", "artist": "Elvis Crespo", "youtubeId": "Z6A2KZY_2j4", "confirmed": true}, {"title": "X", "artist": "Jhayco", "youtubeId": "IeqQ-UWgxuY", "confirmed": true}]}, {"id": "stockyard-fm", "name": "Stockyard FM", "genre": "Country", "tracks": [{"title": "Rhinestone Cowboy", "artist": "Glen Campbell", "youtubeId": "8kAU3B9Pi_U", "confirmed": true}, {"title": "Pickup Man", "artist": "Joe Diffie", "youtubeId": "9I51JXpcLwk", "confirmed": true}, {"title": "A Country Boy Can Survive", "artist": "Hank Williams Jr.", "youtubeId": "3cQNkIrg-Tk", "confirmed": true}, {"title": "Let Your Love Flow", "artist": "The Bellamy Brothers", "youtubeId": "Gft_kG9cfJg", "confirmed": true}, {"title": "The Fireman", "artist": "George Strait", "youtubeId": "b6ZnjrvRu6Y", "confirmed": true}, {"title": "Louisiana Saturday Night", "artist": "Mel McDaniel", "youtubeId": "yljf4Lpj7CI", "confirmed": true}, {"title": "Walk Softly On This Heart Of Mine", "artist": "The Kentucky Headhunters", "youtubeId": "PFJ0EfWgZ3c", "confirmed": true}, {"title": "Don't Come Home A-Drinkin'", "artist": "Loretta Lynn", "youtubeId": "OBnkAkmLtaw", "confirmed": true}, {"title": "Polk Salad Annie", "artist": "Tony Joe White", "youtubeId": "j5pIsl-GUoM", "confirmed": true}, {"title": "Love Is Alive", "artist": "The Judds", "youtubeId": "wCc5PS-yM8Y", "confirmed": true}, {"title": "When You're Hot You're Hot", "artist": "Jerry Reed", "youtubeId": "fd_2hlSbcZw", "confirmed": true}, {"title": "Gold Dust Woman", "artist": "Waylon Jennings", "youtubeId": "X3IxmN0CU80", "confirmed": true}]}, {"id": "the-vault-radio", "name": "The Vault Radio", "genre": "Clássicos oldies/soul/funk e R&B", "tracks": [{"title": "What You Won't Do For Love", "artist": "Bobby Caldwell", "youtubeId": "C8Y0SZrPdX0", "confirmed": true}, {"title": "Sweet Love", "artist": "Anita Baker", "youtubeId": "5Y9DYGiDL1o", "confirmed": true}, {"title": "Solid", "artist": "Ashford & Simpson", "youtubeId": "w3PoTnkLfxE", "confirmed": true}, {"title": "After the Love Has Gone", "artist": "Earth, Wind & Fire", "youtubeId": "CUCLNPOjPZw", "confirmed": true}, {"title": "Lady", "artist": "D'Angelo", "youtubeId": "YBB8valskCQ", "confirmed": true}, {"title": "Vision of Love", "artist": "Mariah Carey", "youtubeId": "tov22NtCMC4", "confirmed": true}, {"title": "Feels Good", "artist": "Tony! Toni! Toné!", "youtubeId": "Jfoxsfhi-kk", "confirmed": true}, {"title": "Hey Mr. D.J.", "artist": "Zhané", "youtubeId": "6n4QUIjUJFk", "confirmed": true}, {"title": "Slow Jam", "artist": "Midnight Star", "youtubeId": "ooH80diDEXk", "confirmed": true}, {"title": "Casanova", "artist": "LeVert", "youtubeId": "giKWS-nm8ek", "confirmed": true}, {"title": "Looking for a New Love", "artist": "Jody Watley", "youtubeId": "YQL-B3PNkeI", "confirmed": true}, {"title": "Creep", "artist": "TLC", "youtubeId": "LlZydtG3xqI", "confirmed": true}]}, {"id": "vcrr", "name": "VCRR", "genre": "Rock (Vice City Rock Radio)", "tracks": [{"title": "Love Is A Long Road", "artist": "Tom Petty", "youtubeId": "xAgUYyosqVM", "confirmed": true}, {"title": "Thunder Island", "artist": "Jay Ferguson", "youtubeId": "Ny8aOB9iP3A", "confirmed": true}, {"title": "Panama", "artist": "Van Halen", "youtubeId": "fuKDBPw8wQA", "confirmed": true}, {"title": "Pour Some Sugar On Me", "artist": "Def Leppard", "youtubeId": "0UIB9Y4OFPs", "confirmed": true}, {"title": "Money For Nothing", "artist": "Dire Straits", "youtubeId": "wTP2RUD_cL0", "confirmed": true}, {"title": "Runaway", "artist": "Bon Jovi", "youtubeId": "s86K-p089R8", "confirmed": true}, {"title": "Cocaine", "artist": "Eric Clapton", "youtubeId": "O6yeLNNVa4A", "confirmed": true}, {"title": "Rock The Casbah", "artist": "The Clash", "youtubeId": "bJ9r8LMU9bQ", "confirmed": true}, {"title": "Jack & Diane", "artist": "John Mellencamp", "youtubeId": "h04CH9YZcpI", "confirmed": true}, {"title": "Take Me Home Tonight", "artist": "Eddie Money", "youtubeId": "3aJvIFK9-xk", "confirmed": true}, {"title": "Livin' On The Edge", "artist": "Aerosmith", "youtubeId": "7nqcL0mjMjw", "confirmed": true}, {"title": "Cherry Pie", "artist": "Warrant", "youtubeId": "OjyZKfdwlng", "confirmed": true}]}, {"id": "circo-loco-records", "name": "Circo Loco Records", "genre": "House/techno underground", "tracks": [{"title": "Rhythm of the Night", "artist": "Michael Bibi", "youtubeId": "y6-lu0Vp1e8", "confirmed": true}, {"title": "Collect the Commas", "artist": "PAWSA", "youtubeId": "crldgtPluyY", "confirmed": true}, {"title": "I FEEL LOVE", "artist": "Chloé Caillet & Myd", "youtubeId": "pomA3v7Fzzw", "confirmed": true}, {"title": "Floral", "artist": "Skream", "youtubeId": "ibKOKHkd0jw", "confirmed": true}, {"title": "Let It Go", "artist": "Mind Against", "youtubeId": "j5I5UYPr57Y", "confirmed": true}, {"title": "Silver Lines", "artist": "ANOTR feat. Emily Warren", "youtubeId": "cHfcKS5LByI", "confirmed": true}, {"title": "Last Night", "artist": "Carlita & Bakar", "youtubeId": "ximv4QFzLNI", "confirmed": true}, {"title": "Positive", "artist": "Jamback", "youtubeId": "Fhg67yJGAFg", "confirmed": true}, {"title": "Baby", "artist": "Prospa & Murda Beatz", "youtubeId": "RqRBpGgC10g", "confirmed": true}, {"title": "Don't Break My Heart", "artist": "Jimi Jules", "youtubeId": "4aVIItH0hRk", "confirmed": true}, {"title": "Bootlicker", "artist": "Seth Troxler", "youtubeId": "xyQlQVlhdSA", "confirmed": true}, {"title": "This Rhythm", "artist": "Prospa feat. RAHH", "youtubeId": "6ayiOciWuto", "confirmed": true}]}, {"id": "cocotea-fm", "name": "Cocotea FM", "genre": "Afrobeat/caribenho/dancehall", "tracks": [{"title": "Child Support", "artist": "Zenglen", "youtubeId": "u5vn4N85AdY", "confirmed": true}, {"title": "Guantanamera", "artist": "Wyclef Jean", "youtubeId": "mSdpLMRTwA8", "confirmed": true}, {"title": "Turn Me On", "artist": "Kevin Lyttle", "youtubeId": "GP3Exc5tCtc", "confirmed": true}, {"title": "No Letting Go", "artist": "Wayne Wonder", "youtubeId": "QV6m2r0NIkA", "confirmed": true}, {"title": "Jessica", "artist": "Michaël Brun, J Balvin, SAINt JHN, Charly Black & J Perry", "youtubeId": "bUJDhV9vbtQ", "confirmed": true}, {"title": "Big Ship", "artist": "Freddie McGregor", "youtubeId": "BO5arneLnjw", "confirmed": true}, {"title": "Skylarking", "artist": "Horace Andy", "youtubeId": "RCHTAu4In70", "confirmed": true}, {"title": "Silly Games", "artist": "Janet Kay", "youtubeId": "qCVR5XR04Mo", "confirmed": true}, {"title": "Everything I Own", "artist": "Ken Boothe", "youtubeId": "JZHTg26q1Js", "confirmed": true}, {"title": "Chokola", "artist": "Alan Cavé", "youtubeId": "QPvCjdPe9JY", "confirmed": true}, {"title": "Are You Ready", "artist": "Carimi", "youtubeId": "aQr00zfZvWk", "confirmed": true}, {"title": "Flanm", "artist": "Emeline Michel", "youtubeId": "rYB-DaUeyhY", "confirmed": true}]}, {"id": "afrobank-fm", "name": "Afrobank FM", "genre": "Afrobeat/afropop/amapiano", "tracks": [{"title": "Joha", "artist": "Asake", "youtubeId": "fXl5dPuiJa0", "confirmed": true}, {"title": "Bigger", "artist": "Burna Boy", "youtubeId": "2FRnfzphm8s", "confirmed": true}, {"title": "YAWA", "artist": "Fireboy DML", "youtubeId": "J7CHVcjwpAg", "confirmed": true}, {"title": "Holy Ghost", "artist": "Omah Lay", "youtubeId": "E3E8qQmP4t8", "confirmed": true}, {"title": "Wadibusa", "artist": "Uncle Waffles", "youtubeId": "Ue4G12_m5eI", "confirmed": true}, {"title": "Fantastic Man", "artist": "William Onyeabor", "youtubeId": "xyL4c_LDCl0", "confirmed": true}, {"title": "Isaka", "artist": "Ciza, Jazzwrld & Thukuthela", "youtubeId": "sel1mCYFJ8U", "confirmed": true}, {"title": "Giza", "artist": "Burna Boy feat. Seyi Vibez", "youtubeId": "bWxyVF1LJAo", "confirmed": true}, {"title": "Kakalika", "artist": "DopeNation", "youtubeId": "KkRLePQihiA", "confirmed": true}, {"title": "Keep On Dancing", "artist": "Kiki Gyan", "youtubeId": "tagXS-2mzdQ", "confirmed": true}, {"title": "Goro City", "artist": "Manu Dibango", "youtubeId": "mI_mT1_O_Vo", "confirmed": true}, {"title": "Sarama", "artist": "Oumou Sangaré", "youtubeId": "9pqJeIa3Ic8", "confirmed": true}]}, {"id": "back-country-radio", "name": "Back Country Radio", "genre": "Country/bluegrass/americana", "tracks": [{"title": "Talkin' To Myself Again", "artist": "Tammy Wynette", "youtubeId": "QG52v7AOVVU", "confirmed": true}, {"title": "Need a Little Time Off for Bad Behavior", "artist": "David Allan Coe", "youtubeId": "44Sgl8a41EA", "confirmed": true}, {"title": "You Can Have Her", "artist": "George Jones & Johnny Paycheck", "youtubeId": "UppRueh6FBQ", "confirmed": true}, {"title": "I've Been Down", "artist": "Hank Williams Jr.", "youtubeId": "TLvvJXqRo4k", "confirmed": true}, {"title": "Someone to Give My Love To", "artist": "Johnny Paycheck", "youtubeId": "KXV3yR80d5w", "confirmed": true}, {"title": "Stop The World And Let Me Off", "artist": "Merle Haggard", "youtubeId": "9b06GkTFptM", "confirmed": true}, {"title": "Tennessee Flat Top Box", "artist": "Rosanne Cash", "youtubeId": "cCqweM_IrLk", "confirmed": true}, {"title": "Waymore's Blues", "artist": "Waylon Jennings", "youtubeId": "BLtmkEPo0Pc", "confirmed": true}, {"title": "Just to Satisfy You", "artist": "Waylon Jennings & Willie Nelson", "youtubeId": "kN6w06XLkTI", "confirmed": true}, {"title": "The Conversation", "artist": "Hank Williams Jr. feat. Waylon Jennings", "youtubeId": "csONW-zWFqs", "confirmed": true}, {"title": "Is There Any Way You'd Stay Forever", "artist": "Jessi Colter", "youtubeId": "lveJLhSWdsA", "confirmed": true}, {"title": "Thanks To The Cathouse", "artist": "Waylon Jennings", "youtubeId": "gjWAZzUiNnA", "confirmed": true}]}, {"id": "the-chamber-100-8", "name": "The Chamber 106.6", "genre": "Metal/thrash (no jogo: The Chamber 106.6, hosts Kerry King e Tom Araya, do Slayer)", "tracks": [{"title": "Master of Puppets", "artist": "Metallica", "youtubeId": "6xjJ2XIbGRk", "confirmed": true}, {"title": "Raining Blood", "artist": "Slayer", "youtubeId": "hFjoOOPU6Xo", "confirmed": true}, {"title": "The Trooper", "artist": "Iron Maiden", "youtubeId": "X4bgXH3sJ2Q", "confirmed": true}, {"title": "Symphony of Destruction", "artist": "Megadeth", "youtubeId": "vfpgpf6QVnI", "confirmed": true}, {"title": "I'm Broken", "artist": "Pantera", "youtubeId": "2-V8kYT1pvE", "confirmed": true}, {"title": "Sugar", "artist": "System Of A Down", "youtubeId": "5vBGOrI6yBk", "confirmed": true}, {"title": "Sober", "artist": "TOOL", "youtubeId": "nspxAG12Cpc", "confirmed": true}, {"title": "Territory", "artist": "Sepultura", "youtubeId": "Q_WHGV5bejk", "confirmed": true}, {"title": "Freewheel Burning", "artist": "Judas Priest", "youtubeId": "M_s-49rNCdw", "confirmed": true}, {"title": "I Am the Law", "artist": "Anthrax", "youtubeId": "i_Pga70f_YQ", "confirmed": true}, {"title": "Blood and Thunder", "artist": "Mastodon", "youtubeId": "TsdIO8RHMTc", "confirmed": true}, {"title": "Seek & Destroy", "artist": "Metallica", "youtubeId": "FLTchCiC0T0", "confirmed": true}]}]};
+const COVERS = {
+ 'flash-fm':'capas/flash-fm.png','emotion-98-3':'capas/emotion-98-3.png','dirty-south-classics':'capas/dirty-south-classics.png',
+ 'gloriana-blues-radio':'capas/gloriana-blues-radio.png','kaleidoscope-fm':'capas/kaleidoscope-fm.png','radio-la-ola':'capas/radio-la-ola.png',
+ 'stockyard-fm':'capas/stockyard-fm.png','the-vault-radio':'capas/the-vault-radio.png','vcrr':'capas/vcrr.png',
+ 'circo-loco-records':'capas/circo-loco-records.png','cocotea-fm':'capas/cocotea-fm.png','afrobank-fm':'capas/afrobank-fm.png',
+ 'back-country-radio':'capas/back-country-radio.png','the-chamber-100-8':'capas/the-chamber-100-8.png'
+};
+const LS={get(k,d){try{const v=localStorage.getItem('rl_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rl_'+k,JSON.stringify(v))}catch(e){}}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const sortName=s=>s.name.replace(/^The /,'');
+const defaultOrder=[...DATA.stations].sort((a,b)=>sortName(a).localeCompare(sortName(b))).map(s=>s.id);
+let order=LS.get('order2',defaultOrder),disabled=LS.get('disabled',[]),userTracks=LS.get('userTracks',{}),custom=LS.get('custom',[]);
+let prefs=Object.assign({normalize:'leve',quality:'automatica',fade:true,fadeSec:5,onOpen:'seTocava',brightness:'automatico',skipBroken:true,eqPoints:null},LS.get('prefs2',{}));
+DATA.stations.push(...custom);custom.forEach(s=>{if(!order.includes(s.id))order.push(s.id)});
+const save=()=>LS.set('prefs2',prefs);
+const station=id=>DATA.stations.find(s=>s.id===id);
+const tracks=id=>[...(station(id)?.tracks||[]),...(userTracks[id]||[])];
+const visible=()=>order.filter(id=>station(id)&&!disabled.includes(id));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const total=()=>DATA.stations.reduce((a,s)=>a+tracks(s.id).length,0);
+const last=LS.get('last',{});
+let cur=visible().includes(last.id)?last.id:(visible().includes('flash-fm')?'flash-fm':visible()[0]),idx=last.idx<tracks(cur).length?last.idx:0;
+let player,ready=false,started=false,playing=false,resumeAt=last.t||0,errors=0,fadeIn=false;
+
+/* capa: se o arquivo não existir, mostra o nome da estação */
+function coverHtml(id){
+ const s=station(id);if(!s)return '';
+ const hue=[...id].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360;
+ const ph='<span class="ph" style="background:hsl('+hue+',65%,42%)">'+esc(s.name)+'</span>';
+ return COVERS[id]?'<img src="'+COVERS[id]+'" alt="'+esc(s.name)+'" data-ph="'+esc(ph)+'" onerror="this.outerHTML=this.dataset.ph">':ph;
+}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t.h);t.h=setTimeout(()=>t.classList.remove('show'),2800)}
+
+/* carrossel: arrastar e soltar no centro já sintoniza */
+const car=$('#carousel');let scrollTimer,auto=false,autoTimer;
+function renderCarousel(){
+ car.innerHTML='';
+ visible().forEach(id=>{const b=document.createElement('button');b.className='card';b.dataset.id=id;b.innerHTML=coverHtml(id);b.onclick=()=>tune(id);car.appendChild(b)});
+ mark();center('auto');
+}
+function mark(){$$('.card').forEach(c=>c.classList.toggle('sel',c.dataset.id===cur))}
+function center(behavior){
+ const el=$('.card.sel');if(!el)return;
+ auto=true;clearTimeout(autoTimer);autoTimer=setTimeout(()=>auto=false,800);
+ car.scrollTo({left:el.offsetLeft+el.offsetWidth/2-car.clientWidth/2,behavior:behavior||'smooth'});
+}
+car.addEventListener('pointerdown',()=>auto=false);
+car.addEventListener('scroll',()=>{
+ clearTimeout(scrollTimer);if(auto)return;
+ scrollTimer=setTimeout(()=>{
+  const mid=car.scrollLeft+car.clientWidth/2;
+  const dist=c=>Math.abs(c.offsetLeft+c.offsetWidth/2-mid);
+  const near=$$('.card').sort((a,b)=>dist(a)-dist(b))[0];
+  if(near&&near.dataset.id!==cur)tune(near.dataset.id);
+ },250);
+});
+
+const PLAY='<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',PAUSE='<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+function update(){
+ const s=station(cur),t=tracks(cur)[idx];
+ $('#stationName').textContent=s?s.name:'Nenhuma estação';
+ $('#trackTitle').textContent=t?t.title:'Sem músicas';
+ $('#trackArtist').textContent=t?t.artist:'';
+ $('#playBtn').innerHTML=playing?PAUSE:PLAY;
+ mark();
+}
+function play(start){
+ const t=tracks(cur)[idx];update();
+ if(!t||!ready)return;
+ started=true;fadeIn=prefs.fade&&!start;
+ player.setVolume(fadeIn?0:100);
+ player.loadVideoById({videoId:t.youtubeId,startSeconds:start||0});
+}
+function tune(id){
+ if(id===cur){center();if(!started)toggle();return}
+ cur=id;idx=0;resumeAt=0;errors=0;play();center();
+}
+function toggle(){
+ if(!ready){toast('Carregando o player...');return}
+ if(!started){play(resumeAt);return}
+ playing?player.pauseVideo():player.playVideo();
+}
+function step(d){const n=tracks(cur).length;if(!n)return;idx=(idx+d+n)%n;resumeAt=0;play()}
+$('#playBtn').onclick=toggle;
+$('#nextBtn').onclick=()=>step(1);
+$('#prevBtn').onclick=()=>step(-1);
+$('#mini').onclick=e=>{if(!started)return;const r=e.currentTarget.getBoundingClientRect();player.seekTo(player.getDuration()*(e.clientX-r.left)/r.width,true)};
+
+/* progresso, transição suave e memória do ponto onde parou */
+setInterval(()=>{
+ if(!ready||!started||!playing)return;
+ const t=player.getCurrentTime()||0,d=player.getDuration()||0;if(!d)return;
+ $('#mini i').style.left=(t/d*100)+'%';
+ let v=100;
+ if(prefs.fade){
+  const sec=Math.max(prefs.fadeSec,1);
+  if(fadeIn){v=Math.min(100,t/sec*100);if(t>=sec)fadeIn=false}
+  if(d-t<sec)v=Math.max(0,(d-t)/sec*100);
+ }
+ player.setVolume(v);
+ LS.set('last',{id:cur,idx,t:Math.floor(t),playing:true});
+},300);
+
+window.onYouTubeIframeAPIReady=()=>{
+ player=new YT.Player('yt',{height:'2',width:'2',playerVars:{playsinline:1,rel:0},events:{
+  onReady:()=>{ready=true;if(prefs.onOpen==='sempre'||(prefs.onOpen==='seTocava'&&last.playing))play(resumeAt)},
+  onStateChange:e=>{
+   if(e.data===YT.PlayerState.PLAYING){playing=true;errors=0}
+   if(e.data===YT.PlayerState.PAUSED){playing=false;LS.set('last',{id:cur,idx,t:Math.floor(player.getCurrentTime()),playing:false})}
+   if(e.data===YT.PlayerState.ENDED){playing=false;step(1)}
+   update();
+  },
+  onError:e=>{playing=false;update();const why=!location.protocol.startsWith('http')?'Abra o app por um link https, não pelo arquivo':({100:'Vídeo removido ou privado',101:'O dono bloqueou este vídeo fora do YouTube',150:'O dono bloqueou este vídeo fora do YouTube',153:'O YouTube não reconheceu o site'}[e.data]||'Esta música não pôde tocar');toast(why+' (erro '+e.data+')');if(prefs.skipBroken&&++errors<tracks(cur).length)setTimeout(()=>step(1),600);}
+ }});
+};
+const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+
+/* ---------- SETTINGS ---------- */
+const panel=$('#sPanel');let page='estacoes';
+$('#settingsBtn').onclick=()=>{$('#settings').classList.add('open');$('#home').style.visibility='hidden';render()};
+$('#backBtn').onclick=()=>{$('#settings').classList.remove('open');$('#home').style.visibility='';renderCarousel();update()};
+function go(p){page=p;$$('#sMenu [data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p));panel.scrollTop=0;render()}
+$$('#sMenu [data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+const sw=(k,v)=>'<button class="switch'+(v?' on':'')+'" data-sw="'+k+'" aria-label="alternar"></button>';
+const seg=(k,opts)=>'<div class="group">'+opts.map(o=>'<button class="btn'+(prefs[k]===o[0]?' on':'')+'" data-k="'+k+'" data-v="'+o[0]+'">'+o[1]+'</button>').join('')+'</div>';
+const opt=(t,d,ctl,off)=>'<div class="row'+(off?' off':'')+'"><div class="grow"><div class="t">'+t+'</div><div class="d">'+d+'</div></div>'+(ctl||'')+'</div>';
+const title=(t,d)=>'<h3>'+t+'</h3>'+(d?'<div class="sub">'+d+'</div>':'');
+const APK='Só funciona em app nativo (APK).';
+
+function render(){
+ const top=panel.scrollTop;
+ if(page==='estacoes'){
+  panel.innerHTML='<button class="btn white" id="newSt">+ Nova estação</button>'+title('Suas estações','Toque para editar. A chave define se ela aparece na tela principal.')+
+  order.filter(station).map(id=>'<div class="row">'+coverHtml(id)+'<div class="grow" data-edit="'+id+'"><div class="t">'+esc(station(id).name)+'</div><div class="d">'+tracks(id).length+' músicas</div></div><button class="arrow" data-mv="'+id+'" data-d="-1">↑</button><button class="arrow" data-mv="'+id+'" data-d="1">↓</button>'+sw(id,!disabled.includes(id))+'</div>').join('');
+  $('#newSt').onclick=()=>{
+   const name=(prompt('Nome da nova estação:')||'').trim();if(!name)return;
+   const s={id:'custom-'+Date.now(),name,genre:'',tracks:[]};
+   custom.push(s);DATA.stations.push(s);order.push(s.id);LS.set('custom',custom);LS.set('order2',order);go('biblioteca');$('#addSt').value=s.id;
+  };
+  $$('[data-edit]').forEach(e=>e.onclick=()=>{go('biblioteca');$('#addSt').value=e.dataset.edit});
+  $$('[data-mv]').forEach(b=>b.onclick=()=>{const i=order.indexOf(b.dataset.mv),j=i+ +b.dataset.d;if(j<0||j>=order.length)return;[order[i],order[j]]=[order[j],order[i]];LS.set('order2',order);render()});
+  $$('[data-sw]').forEach(b=>b.onclick=()=>{const id=b.dataset.sw;disabled=disabled.includes(id)?disabled.filter(x=>x!==id):[...disabled,id];LS.set('disabled',disabled);if(disabled.includes(cur)&&visible()[0]){cur=visible()[0];idx=0;if(started)play()}render()});
+ }
+ if(page==='biblioteca'){
+  const mine=Object.entries(userTracks).flatMap(([sid,ts])=>ts.map((t,i)=>({sid,i,...t}))).filter(t=>station(t.sid));
+  panel.innerHTML=title('Biblioteca',total()+' músicas · '+mine.length+' adicionadas por você.')+
+  '<div class="field"><input id="q" placeholder="Buscar música ou artista..."></div><div id="res"></div>'+title('Adicionar música','Cole um link do YouTube ou YouTube Music.')+
+  '<div class="field"><input id="link" placeholder="Link..."><select id="addSt">'+order.filter(station).map(id=>'<option value="'+id+'">'+esc(station(id).name)+'</option>').join('')+'</select><button class="btn white" id="add">Adicionar</button></div>'+
+  '<div class="group"><button class="btn" id="exp">Exportar</button><button class="btn" id="imp">Importar</button><input type="file" id="file" accept=".json" hidden></div>'+
+  mine.map(t=>'<div class="row">'+coverHtml(t.sid)+'<div class="grow"><div class="t">'+esc(t.title)+'</div><div class="d">'+esc(t.artist)+'</div></div><button class="arrow" data-del="'+t.sid+':'+t.i+'">✕</button></div>').join('');
+  $('#q').oninput=e=>{
+   const q=e.target.value.toLowerCase(),out=[];
+   if(q)order.filter(station).forEach(sid=>tracks(sid).forEach((t,i)=>{if((t.title+' '+t.artist).toLowerCase().includes(q))out.push({sid,i,t})}));
+   $('#res').innerHTML=out.slice(0,30).map(r=>'<div class="row" data-go="'+r.sid+':'+r.i+'">'+coverHtml(r.sid)+'<div class="grow"><div class="t">'+esc(r.t.title)+'</div><div class="d">'+esc(r.t.artist)+' · '+esc(station(r.sid).name)+'</div></div></div>').join('');
+   $$('[data-go]').forEach(el=>el.onclick=()=>{const [sid,i]=el.dataset.go.split(':');cur=sid;idx=+i;$('#backBtn').click();play()});
+  };
+  $('#add').onclick=addLink;
+  $$('[data-del]').forEach(b=>b.onclick=()=>{const [sid,i]=b.dataset.del.split(':');userTracks[sid].splice(+i,1);LS.set('userTracks',userTracks);if(idx>=tracks(cur).length)idx=0;render()});
+  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({userTracks,custom,order,disabled})],{type:'application/json'}));a.download='radio-leonida.json';a.click()};
+  $('#imp').onclick=()=>$('#file').click();
+  $('#file').onchange=e=>e.target.files[0]?.text().then(x=>{try{const d=JSON.parse(x);for(const k of ['userTracks','custom','disabled'])if(d[k])LS.set(k,d[k]);if(d.order)LS.set('order2',d.order);location.reload()}catch(err){toast('Arquivo inválido')}});
+ }
+ if(page==='ytmusic'){
+  panel.innerHTML=title('YouTube Music','As estações tocam pelo player do YouTube. Para colocar uma música sua, copie o link no YouTube Music e cole na Biblioteca.')+
+  '<div class="group"><button class="btn white" id="toLib">Adicionar por link</button><button class="btn" id="open">Abrir YouTube Music</button></div>';
+  $('#toLib').onclick=()=>go('biblioteca');$('#open').onclick=()=>window.open('https://music.youtube.com','_blank');
+ }
+ if(page==='som'){
+  panel.innerHTML=title('Volume parecido entre músicas','Evita sustos quando uma música foi gravada mais alta que a outra.')+seg('normalize',[['desligado','Desligado'],['leve','Leve'],['medio','Médio'],['forte','Forte']])+
+  '<div class="sub">'+APK+'</div>'+title('Qualidade pela internet','O player do YouTube escolhe a qualidade sozinho.')+seg('quality',[['economica','Econômica'],['automatica','Automática'],['alta','Alta']])+
+  title('Entre uma música e outra')+opt('Transição suave','Uma música some e a próxima entra aos poucos.',sw('fade',prefs.fade))+
+  opt('Duração da transição','<span id="fv">'+prefs.fadeSec+' s</span>','<input type="range" id="fr" min="1" max="12" value="'+prefs.fadeSec+'">')+
+  opt('Respeitar álbuns contínuos','Sem transição entre faixas do mesmo álbum.',sw('',false),true)+opt('Pular silêncio',APK,sw('',false),true)+opt('Pular silêncio de uma vez',APK,sw('',false),true)+
+  title('Avançado','Mexa só se o som falhar nesta multimídia.')+opt('Áudio pelo chip de som',APK,sw('',false),true);
+  $('#fr').oninput=e=>{prefs.fadeSec=+e.target.value;$('#fv').textContent=e.target.value+' s';save()};
+ }
+ if(page==='eq'){
+  const pts=prefs.eqPoints;
+  const max=pts?Math.max(3,...pts.map(p=>Math.abs(p[1]))):3;
+  const line=pts?pts.map(p=>(60+Math.log10(Math.max(p[0],20)/20)/3*520)+','+(100-p[1]/max*75)).join(' '):'60,100 580,100';
+  panel.innerHTML=title('Equalizador','Ajustes prontos para fones e caixas, ou o seu próprio arquivo.')+
+  '<svg id="graph" viewBox="0 0 600 200" preserveAspectRatio="none" fill="#c5c6dd" font-size="13"><text x="8" y="29">+'+Math.round(max)+'</text><text x="8" y="104">0 dB</text><text x="8" y="179">-'+Math.round(max)+'</text><text x="90" y="192">Grave</text><text x="300" y="192">Médio</text><text x="530" y="192">Agudo</text><polyline points="'+line+'" fill="none" stroke="#fff" stroke-width="2"/></svg>'+
+  '<div class="group full"><button class="btn'+(pts?'':' on')+'" id="flat">Sem ajuste</button><button class="btn" id="model">Buscar por modelo</button><button class="btn" id="eqImp">Importar arquivo</button><input type="file" id="eqFile" accept=".txt" hidden></div><div class="sub">A curva é mostrada e salva, mas não altera o som do YouTube. Isso exige app nativo.</div>';
+  $('#flat').onclick=()=>{prefs.eqPoints=null;save();render()};
+  $('#model').onclick=()=>window.open('https://autoeq.app','_blank');
+  $('#eqImp').onclick=()=>$('#eqFile').click();
+  $('#eqFile').onchange=e=>e.target.files[0]?.text().then(x=>{
+   const m=x.match(/GraphicEQ:(.*)/);
+   const p=m?m[1].split(';').map(s=>s.trim().split(/\s+/).map(Number)).filter(a=>a.length===2&&a.every(isFinite)):[];
+   if(!p.length){toast('Use um arquivo GraphicEQ.txt');return}
+   prefs.eqPoints=p;save();render();
+  });
+ }
+ if(page==='geral'){
+  panel.innerHTML=title('Ao abrir o aplicativo','Volta para a mesma estação, música e ponto.')+seg('onOpen',[['seTocava','Tocar se estava tocando'],['sempre','Sempre tocar'],['pausado','Ficar pausado']])+
+  title('Brilho do fundo','No automático, o fundo escurece das 18h às 6h.')+seg('brightness',[['automatico','Automático'],['dia','Dia'],['noite','Noite']])+
+  title('Enquanto toca')+opt('Pular música com defeito','Vai para a próxima em vez de parar.',sw('skipBroken',prefs.skipBroken))+
+  opt('Voltar a tocar com o Bluetooth',APK,sw('',false),true)+opt('Pausar sem volume',APK,sw('',false),true)+opt('Parar ao fechar o app',APK,sw('',false),true)+
+  title('Sobre','Radio Leonida 1.1.0. Player feito por fã, sem vínculo com a Rockstar Games.');
+ }
+ if(page==='som'||page==='geral'){
+  $$('[data-k]').forEach(b=>b.onclick=()=>{prefs[b.dataset.k]=b.dataset.v;save();night();render()});
+  $$('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;if(!k)return;prefs[k]=!prefs[k];save();render()});
+ }
+ panel.scrollTop=top;
+}
+function addLink(){
+ const v=$('#link').value.trim(),sid=$('#addSt').value;
+ const m=v.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)||v.match(/^([\w-]{11})$/);
+ if(!m){toast('Link não reconhecido');return}
+ const push=(title,artist)=>{(userTracks[sid]=userTracks[sid]||[]).push({title,artist,youtubeId:m[1]});LS.set('userTracks',userTracks);toast('Música adicionada');if(page==='biblioteca')render();update()};
+ fetch('https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v='+m[1]).then(r=>r.ok?r.json():Promise.reject()).then(d=>push(d.title,d.author_name||''),()=>push('Música adicionada','YouTube'));
+}
+function night(){const h=new Date().getHours();document.body.classList.toggle('night',prefs.brightness==='noite'||(prefs.brightness==='automatico'&&(h>=18||h<6)))}
+night();setInterval(night,60000);
+renderCarousel();update();
+addEventListener('resize',()=>center('auto'));
+toast(location.protocol.startsWith('http')?'Biblioteca aberta: '+total()+' músicas.':'Abra por um link https para tocar');
+</script>
+</body>
+</html>
