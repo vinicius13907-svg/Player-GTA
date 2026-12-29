@@ -146,6 +146,30 @@ const total=()=>DATA.stations.reduce((a,s)=>a+tracks(s.id).length,0);
 const last=LS.get('last',{});
 let cur=visible().includes(last.id)?last.id:(visible().includes('flash-fm')?'flash-fm':visible()[0]),idx=last.idx<tracks(cur).length?last.idx:0;
 let player,ready=false,started=false,playing=false,resumeAt=last.t||0,errors=0,fadeIn=false;
+let durations=LS.get('durations',{}),history=LS.get('history',{}),histPos={};
+const durOf=t=>Math.max(60,Math.min(900,durations[t.youtubeId]||t.duration||210));
+function hashStr(x){let h=2166136261;for(const c of x){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* Programacao virtual continua: ordem embaralhada por seed (estacao+dia),
+   posicao derivada do relogio. Ao sintonizar, a musica ja esta no meio. */
+function livePos(id){
+ const ts=tracks(id);if(!ts.length)return{idx:0,start:0};
+ const now=new Date(),day=now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+ const orderIdx=ts.map((_,i)=>i),r=rng(hashStr(id+'|'+day));
+ for(let i=orderIdx.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[orderIdx[i],orderIdx[j]]=[orderIdx[j],orderIdx[i]]}
+ const cycle=orderIdx.reduce((a,i)=>a+durOf(ts[i]),0);
+ let pos=(Math.floor(now.getTime()/1000)+hashStr(id)%3600)%cycle;
+ for(const i of orderIdx){const d=durOf(ts[i]);if(pos<d)return{idx:i,start:Math.min(pos,Math.max(0,d-5))};pos-=d}
+ return{idx:orderIdx[0],start:0};
+}
+function remember(id,i){const h=history[id]=history[id]||[];if(h[h.length-1]!==i)h.push(i);history[id]=h.slice(-20);histPos[id]=history[id].length-1;LS.set('history',history)}
+function randomIdx(id){
+ const n=tracks(id).length;if(n<=1)return 0;
+ const recent=new Set((history[id]||[]).slice(-5));recent.add(idx);
+ let pool=tracks(id).map((_,i)=>i).filter(i=>!recent.has(i));
+ if(!pool.length)pool=tracks(id).map((_,i)=>i).filter(i=>i!==idx);
+ return pool[Math.floor(Math.random()*pool.length)];
+}
 
 /* capa: se o arquivo não existir, mostra o nome da estação */
 function coverHtml(id){
@@ -191,33 +215,45 @@ function update(){
 }
 function play(start,auto){
  const t=tracks(cur)[idx];update();
- if(!t||!ready)return;
- started=true;fadeIn=prefs.fade&&!!auto;
+ if(!t)return;
+ started=true;fadeIn=prefs.fade&&!!auto;remember(cur,idx);
+ if(spotifyActive()){spotifyPlay(t,start||0);return}
+ if(!ready)return;
  player.unMute();
  player.setVolume(fadeIn?0:100);if(!prefs.fade)player.setVolume(100);
  player.loadVideoById({videoId:t.youtubeId,startSeconds:start||0});
- clearTimeout(play.h);play.h=setTimeout(()=>{if(!playing)toast('Toque no vídeo para liberar o som (estado '+player.getPlayerState()+')')},5000);
+ clearTimeout(play.h);play.h=setTimeout(()=>{if(!playing&&!spotifyActive())toast('Toque no vídeo para liberar o som (estado '+player.getPlayerState()+')')},5000);
 }
 function tune(id){
  if(id===cur){center();if(!started)toggle();return}
- cur=id;idx=0;resumeAt=0;errors=0;center();update();play();
+ cur=id;errors=0;center();
+ const lp=livePos(id);idx=lp.idx;resumeAt=lp.start;update();play(lp.start);
 }
 function toggle(){
- if(!ready){toast('Carregando o player...');return}
- if(!started){play(resumeAt);return}
+ if(spotifyActive()&&started){spotifyToggle();return}
+ if(!ready&&!spotifyActive()){toast('Carregando o player...');return}
+ if(!started){const lp=livePos(cur);idx=lp.idx;play(lp.start);return}
  playing?player.pauseVideo():player.playVideo();
 }
-function step(d,auto){const n=tracks(cur).length;if(!n)return;idx=(idx+d+n)%n;resumeAt=0;play(0,auto)}
+function step(d,auto){
+ const n=tracks(cur).length;if(!n)return;
+ if(d>0){idx=randomIdx(cur)}
+ else{const h=history[cur]||[],p=(histPos[cur]??h.length-1)-1;
+  if(p>=0&&h[p]<n){histPos[cur]=p;idx=h[p]}else idx=randomIdx(cur)}
+ resumeAt=0;play(0,auto);
+}
 
 $('#playBtn').onclick=toggle;
 $('#nextBtn').onclick=()=>step(1);
 $('#prevBtn').onclick=()=>step(-1);
-$('#mini').onclick=e=>{if(!started)return;const r=e.currentTarget.getBoundingClientRect();player.seekTo(player.getDuration()*(e.clientX-r.left)/r.width,true)};
+$('#mini').onclick=e=>{if(!started)return;const r=e.currentTarget.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;if(spotifyActive())spotifySeek(f);else if(ready)player.seekTo(player.getDuration()*f,true)};
 
 /* progresso, transição suave e memória do ponto onde parou */
 setInterval(()=>{
+ if(spotifyActive()&&started){spotifyTick();return}
  if(!ready||!started||!playing)return;
  const t=player.getCurrentTime()||0,d=player.getDuration()||0;if(!d)return;
+ const ct=tracks(cur)[idx];if(ct&&Math.abs((durations[ct.youtubeId]||0)-d)>2){durations[ct.youtubeId]=Math.round(d);LS.set('durations',durations)}
  $('#mini i').style.left=(t/d*100)+'%';
  let v=100;
  if(prefs.fade){
@@ -230,8 +266,8 @@ setInterval(()=>{
 },300);
 
 window.onYouTubeIframeAPIReady=()=>{
- player=new YT.Player('yt',{height:'200',width:'200',playerVars:{playsinline:1,rel:0},events:{
-  onReady:()=>{ready=true;if(prefs.onOpen==='sempre'||(prefs.onOpen==='seTocava'&&last.playing))play(resumeAt)},
+ player=new YT.Player('yt',{host:'https://www.youtube.com',height:'200',width:'200',playerVars:{playsinline:1,rel:0,enablejsapi:1,origin:location.origin},events:{
+  onReady:()=>{ready=true;if(!spotifyActive()&&(prefs.onOpen==='sempre'||(prefs.onOpen==='seTocava'&&last.playing))){const lp=livePos(cur);idx=lp.idx;play(lp.start)}},
   onStateChange:e=>{
    if(e.data===YT.PlayerState.PLAYING){playing=true;errors=0}
    if(e.data===YT.PlayerState.PAUSED){playing=false;LS.set('last',{id:cur,idx,t:Math.floor(player.getCurrentTime()),playing:false})}
@@ -242,6 +278,91 @@ window.onYouTubeIframeAPIReady=()=>{
  }});
 };
 const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);
+
+
+/* ---------- SPOTIFY (opcional, Premium) ----------
+   YouTube incorporado nao garante ausencia de anuncios, nem com Premium.
+   Com Spotify Premium + Client ID proprio, toca sem anuncios do YouTube. */
+const SPOTIFY_CLIENT_ID=''; /* ou cole nas Configuracoes > YouTube Music */
+let sp={token:LS.get('spToken',null),device:null,player:null,ready:false,state:null,endedLock:false,map:LS.get('spMap',{})};
+const spClientId=()=> (LS.get('spClientId','')||SPOTIFY_CLIENT_ID||'').trim();
+const spRedirect=()=>location.origin+location.pathname;
+function spotifyActive(){return !!(sp.token&&sp.token.access_token&&sp.ready&&sp.device&&LS.get('useSpotify',true))}
+async function sha256(txt){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));return btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+async function spotifyLogin(){
+ const cid=spClientId();if(!cid){toast('Cole seu Client ID do Spotify nas configurações');return}
+ const verifier=[...crypto.getRandomValues(new Uint8Array(48))].map(x=>'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'[x%62]).join('');
+ sessionStorage.setItem('spVerifier',verifier);
+ const q=new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:spRedirect(),code_challenge_method:'S256',code_challenge:await sha256(verifier),scope:'streaming user-read-email user-read-private user-modify-playback-state user-read-playback-state'});
+ location.href='https://accounts.spotify.com/authorize?'+q;
+}
+async function spotifyToken(body){
+ const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:spClientId(),...body})});
+ if(!r.ok)throw new Error('token '+r.status);
+ const d=await r.json();
+ sp.token={access_token:d.access_token,refresh_token:d.refresh_token||sp.token?.refresh_token,exp:Date.now()+d.expires_in*1000};
+ LS.set('spToken',sp.token);return sp.token.access_token;
+}
+async function spAccess(){
+ if(!sp.token)return null;
+ if(Date.now()<sp.token.exp-60000)return sp.token.access_token;
+ if(!sp.token.refresh_token)return null;
+ try{return await spotifyToken({grant_type:'refresh_token',refresh_token:sp.token.refresh_token})}catch(e){return null}
+}
+async function spApi(path,opts={}){
+ const tk=await spAccess();if(!tk)throw new Error('sem login');
+ const r=await fetch('https://api.spotify.com/v1'+path,{...opts,headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json',...(opts.headers||{})}});
+ if(r.status===204)return null;if(!r.ok)throw new Error('Spotify '+r.status);return r.json();
+}
+async function spotifyInit(){
+ const code=new URLSearchParams(location.search).get('code');
+ if(code&&sessionStorage.getItem('spVerifier')){
+  try{await spotifyToken({grant_type:'authorization_code',code,redirect_uri:spRedirect(),code_verifier:sessionStorage.getItem('spVerifier')});toast('Spotify conectado')}
+  catch(e){toast('Falha no login do Spotify')}
+  history.replaceState({},'',location.pathname);
+ }
+ if(!sp.token||!spClientId())return;
+ window.onSpotifyWebPlaybackSDKReady=()=>{
+  sp.player=new Spotify.Player({name:'Radio Leonida',getOAuthToken:cb=>spAccess().then(cb),volume:1});
+  sp.player.addListener('ready',({device_id})=>{sp.device=device_id;sp.ready=true;toast('Spotify pronto: sem anúncios do YouTube')});
+  sp.player.addListener('not_ready',()=>{sp.ready=false});
+  sp.player.addListener('player_state_changed',st=>{sp.state=st;playing=!!(st&&!st.paused);update()});
+  sp.player.addListener('initialization_error',e=>toast('Spotify: '+e.message));
+  sp.player.addListener('authentication_error',()=>toast('Spotify: login expirado'));
+  sp.player.addListener('account_error',()=>toast('Spotify Premium é necessário'));
+  sp.player.connect();
+ };
+ const sc=document.createElement('script');sc.src='https://sdk.scdn.co/spotify-player.js';document.head.appendChild(sc);
+}
+async function spotifyUri(t){
+ if(sp.map[t.youtubeId])return sp.map[t.youtubeId];
+ const q=encodeURIComponent('track:'+t.title+' artist:'+t.artist.replace(/feat\.?.*/i,'').trim());
+ const d=await spApi('/search?q='+q+'&type=track&limit=1');
+ const uri=d?.tracks?.items?.[0]?.uri;if(uri){sp.map[t.youtubeId]=uri;LS.set('spMap',sp.map)}return uri;
+}
+async function spotifyPlay(t,start){
+ try{
+  const uri=await spotifyUri(t);
+  if(!uri){toast('Não achei no Spotify, tocando pelo YouTube');sp.ready=false;play(start);sp.ready=true;return}
+  await spApi('/me/player/play?device_id='+sp.device,{method:'PUT',body:JSON.stringify({uris:[uri],position_ms:Math.floor((start||0)*1000)})});
+  playing=true;update();
+ }catch(e){toast('Spotify falhou, tocando pelo YouTube');const keep=sp.ready;sp.ready=false;play(start);sp.ready=keep}
+}
+function spotifyToggle(){if(sp.player)sp.player.togglePlay()}
+function spotifySeek(f){if(sp.state)sp.player.seek(Math.floor(sp.state.duration*f))}
+let spLastEnd=0;
+function spotifyTick(){
+ if(!sp.player)return;
+ sp.player.getCurrentState().then(st=>{
+  if(!st)return;sp.state=st;playing=!st.paused;
+  const d=st.duration/1000,t=st.position/1000;
+  if(d)$('#mini i').style.left=(t/d*100)+'%';
+  const ct=tracks(cur)[idx];
+  if(ct&&d&&Math.abs((durations[ct.youtubeId]||0)-d)>2){durations[ct.youtubeId]=Math.round(d);LS.set('durations',durations)}
+  if(playing&&d-t<1.2&&Date.now()-spLastEnd>4000){spLastEnd=Date.now();step(1,true)}
+ });
+}
+function spotifyLogout(){sp.token=null;sp.ready=false;LS.set('spToken',null);if(sp.player)sp.player.disconnect();toast('Spotify desconectado')}
 
 /* ---------- SETTINGS ---------- */
 const panel=$('#sPanel');let page='estacoes';
@@ -288,11 +409,22 @@ function render(){
   $('#imp').onclick=()=>$('#file').click();
   $('#file').onchange=e=>e.target.files[0]?.text().then(x=>{try{const d=JSON.parse(x);for(const k of ['userTracks','custom','disabled'])if(d[k])LS.set(k,d[k]);if(d.order)LS.set('order2',d.order);location.reload()}catch(err){toast('Arquivo inválido')}});
  }
- if(page==='ytmusic'){
-  panel.innerHTML=title('YouTube Music','As estações tocam pelo player do YouTube. Para colocar uma música sua, copie o link no YouTube Music e cole na Biblioteca.')+
-  '<div class="group"><button class="btn white" id="toLib">Adicionar por link</button><button class="btn" id="open">Abrir YouTube Music</button></div>';
-  $('#toLib').onclick=()=>go('biblioteca');$('#open').onclick=()=>window.open('https://music.youtube.com','_blank');
- }
+if(page==='ytmusic'){
+   const logged=!!(sp.token&&sp.token.access_token);
+   panel.innerHTML=title('YouTube Music','As estações tocam pelo player do YouTube. Para colocar uma música sua, copie o link no YouTube Music e cole na Biblioteca.')+
+   '<div class="group"><button class="btn white" id="toLib">Adicionar por link</button><button class="btn" id="open">Abrir YouTube Music</button></div>'+
+   title('Conta e anúncios','Se você tem YouTube Premium, abra a rádio no Chrome logado na mesma conta Google: o player usa youtube.com para reconhecer sua conta. Mesmo assim, embeds podem mostrar anúncio de vez em quando. O Spotify Premium abaixo é um plano B sem anúncios do YouTube.')+
+   '<div class="field"><input id="spCid" placeholder="Client ID do Spotify" value="'+esc(spClientId())+'"><button class="btn white" id="spSave">Salvar</button></div>'+
+   '<div class="sub">Crie um app grátis em developer.spotify.com, cadastre esta URL de retorno: '+esc(spRedirect())+' e cole o Client ID aqui.</div>'+
+   '<div class="group">'+(logged?'<button class="btn" id="spOut">Desconectar Spotify</button>':'<button class="btn white" id="spIn">Entrar com Spotify</button>')+'</div>'+
+   opt('Tocar pelo Spotify','Quando conectado, usa o Spotify Premium em vez do YouTube.',sw('useSpotify',LS.get('useSpotify',true)));
+   $('#toLib').onclick=()=>go('biblioteca');$('#open').onclick=()=>window.open('https://music.youtube.com','_blank');
+   $('#spSave').onclick=()=>{LS.set('spClientId',$('#spCid').value.trim());toast('Client ID salvo')};
+   const bi=$('#spIn'),bo=$('#spOut');
+   if(bi)bi.onclick=()=>{LS.set('spClientId',$('#spCid').value.trim());spotifyLogin()};
+   if(bo)bo.onclick=()=>{spotifyLogout();render()};
+   $$('[data-sw]').forEach(b=>b.onclick=()=>{if(b.dataset.sw==='useSpotify')LS.set('useSpotify',!LS.get('useSpotify',true));render()});
+  }
  if(page==='som'){
   panel.innerHTML=title('Volume parecido entre músicas','Evita sustos quando uma música foi gravada mais alta que a outra.')+seg('normalize',[['desligado','Desligado'],['leve','Leve'],['medio','Médio'],['forte','Forte']])+
   '<div class="sub">'+APK+'</div>'+title('Qualidade pela internet','O player do YouTube escolhe a qualidade sozinho.')+seg('quality',[['economica','Econômica'],['automatica','Automática'],['alta','Alta']])+
@@ -324,7 +456,7 @@ function render(){
   title('Brilho do fundo','No automático, o fundo escurece das 18h às 6h.')+seg('brightness',[['automatico','Automático'],['dia','Dia'],['noite','Noite']])+
   title('Enquanto toca')+opt('Pular música com defeito','Vai para a próxima em vez de parar.',sw('skipBroken',prefs.skipBroken))+
   opt('Voltar a tocar com o Bluetooth',APK,sw('',false),true)+opt('Pausar sem volume',APK,sw('',false),true)+opt('Parar ao fechar o app',APK,sw('',false),true)+
-  title('Sobre','Radio Leonida 1.1.0. Player feito por fã, sem vínculo com a Rockstar Games.');
+  title('Sobre','Radio Leonida 1.2.0. Player feito por fã, sem vínculo com a Rockstar Games.');
  }
  if(page==='som'||page==='geral'){
   $$('[data-k]').forEach(b=>b.onclick=()=>{prefs[b.dataset.k]=b.dataset.v;save();night();render()});
@@ -341,7 +473,8 @@ function addLink(){
 }
 function night(){const h=new Date().getHours();document.body.classList.toggle('night',prefs.brightness==='noite'||(prefs.brightness==='automatico'&&(h>=18||h<6)))}
 night();setInterval(night,60000);
-renderCarousel();update();
+(()=>{const lp=livePos(cur);idx=lp.idx;resumeAt=lp.start;remember(cur,idx)})();
+renderCarousel();update();spotifyInit();
 addEventListener('resize',()=>center('auto'));
 toast(location.protocol.startsWith('http')?'Biblioteca aberta: '+total()+' músicas.':'Abra por um link https para tocar');
 </script>
